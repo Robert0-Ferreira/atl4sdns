@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2 — identidade visual da suíte
+**Novo**
+- Banner atualizado: abaixo do planeta animado, bloco **ATL4S** (ANSI Shadow) + `SECURITY SUITE` + linha de escudo `◉──────🛡──────◉` + tag do módulo (**A T L 4 S D N S · DNS Recon Framework**).
+- Cor do banner por módulo via `ATL4S_COLOR` (DNS = cian / `38;5;39`).
+
+Sem mudanças funcionais; apenas identidade visual.
+
 ## 1.1 — arquitetura de projetos e histórico
 **Novo**
 - Projetos (`init`, `--project`, `--workspace`, `ATL4S_WORKSPACE`, auto-detecção de `atl4s.project`); modo legado `~/hacking/alvos` opcional.

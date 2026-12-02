@@ -18,7 +18,7 @@
 [[ -n "${_ATL4SDNS_CONFIG:-}" ]] && return 0
 _ATL4SDNS_CONFIG=1
 
-readonly ATL4SDNS_VERSION="1.1"
+readonly ATL4SDNS_VERSION="1.2"
 readonly ATL4S_PROJECT_SCHEMA=1
 
 PROFILES=(light normal aggressive deep)
