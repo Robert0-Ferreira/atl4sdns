@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATL4SDNS — relatório</title>
+<style>
+:root{--bg:#0b1020;--fg:#e6edf3;--mut:#8b98a9;--card:#131a2e;--ln:#243049;--ok:#3fb950;--wr:#d29922;--ac:#58a6ff}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8fa;--fg:#1f2328;--mut:#59636e;--card:#fff;--ln:#d0d7de;--ok:#1a7f37;--wr:#9a6700;--ac:#0969da}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;padding:16px}
+h1{margin:0 0 4px;font-size:20px}.sub{color:var(--mut);margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:10px 12px}.card b{display:block;font-size:22px}.card span{color:var(--mut);font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input,select{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;font:inherit}
+.wrap{overflow:auto;border:1px solid var(--ln);border-radius:8px}table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top;word-break:break-all}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;user-select:none}
+.tag{padding:1px 6px;border-radius:10px;font-size:11px;border:1px solid var(--ln)}.new{color:var(--ok);border-color:var(--ok)}.dead{color:var(--mut)}
+</style></head><body>
+<h1 id="t">ATL4SDNS</h1><div class="sub" id="s"></div>
+<div class="cards" id="c"></div>
+<div class="bar"><input id="q" placeholder="filtrar host, título, tecnologia..." size="36">
+<select id="d"><option value="">todos os domínios</option></select>
+<select id="f"><option value="">todos</option><option value="alive">web ativos</option><option value="new">novos</option><option value="noweb">sem web</option></select></div>
+<div class="wrap"><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table></div>
+<script id="data" type="application/json">__ATL4S_DATA__</script>
+<script>
+(function(){
+var D=JSON.parse(document.getElementById('data').textContent),A=D.assets||[],M=D.meta||{};
+function el(t,x,c){var e=document.createElement(t);if(x!==undefined&&x!==null)e.textContent=String(x);if(c)e.className=c;return e}
+document.getElementById('t').textContent='ATL4SDNS — '+(M.project||'');
+document.getElementById('s').textContent='Export '+M.export_id+' · gerado '+M.generated+' · v'+M.atl4sdns;
+var T=M.totals||{},c=document.getElementById('c');
+[['Hosts DNS',T.hosts],['Web ativos',T.alive],['Novos (DNS)',T.new_valid],['Novos (web)',T.new_alive]].forEach(function(p){var k=el('div',null,'card');k.appendChild(el('b',p[1]));k.appendChild(el('span',p[0]));c.appendChild(k)});
+var cols=[['host','Host'],['domain','Domínio'],['ips','IPs'],['status','HTTP'],['title','Título'],['tech','Tecnologias'],['new','Novo'],['first_seen','1º visto']];
+var sel=document.getElementById('d'),ds={};A.forEach(function(a){ds[a.domain]=1});Object.keys(ds).sort().forEach(function(d){var o=el('option',d);o.value=d;sel.appendChild(o)});
+function row(a){var w=a.web||{};return{host:a.host,domain:a.domain,ips:((a.dns.a||[]).concat(a.dns.aaaa||[])).join(' '),status:w.alive?(w.status||''):'',title:w.title||'',tech:(w.tech||[]).join(', '),url:w.url||'',alive:!!w.alive,isnew:!!(a.new.valid||a.new.alive),first_seen:a.first_seen||''}}
+var R=A.map(row),sk='host',sd=1;
+var h=document.getElementById('h');cols.forEach(function(k){var th=el('th',k[1]);th.onclick=function(){sd=(sk===k[0])?-sd:1;sk=k[0];draw()};h.appendChild(th)});
+function draw(){var q=document.getElementById('q').value.toLowerCase(),d=sel.value,f=document.getElementById('f').value,b=document.getElementById('b');b.textContent='';
+R.filter(function(r){if(d&&r.domain!==d)return false;if(f==='alive'&&!r.alive)return false;if(f==='new'&&!r.isnew)return false;if(f==='noweb'&&r.alive)return false;
+return !q||(r.host+' '+r.title+' '+r.tech+' '+r.ips).toLowerCase().indexOf(q)>=0})
+.sort(function(x,y){var a=String(x[sk===('new')?'isnew':sk]),b2=String(y[sk===('new')?'isnew':sk]);return a<b2?-sd:a>b2?sd:0})
+.forEach(function(r){var tr=el('tr');
+cols.forEach(function(k){var td=el('td');
+if(k[0]==='new'){if(r.isnew)td.appendChild(el('span','novo','tag new'))}
+else if(k[0]==='host'){td.textContent=r.host;if(!r.alive)td.className='dead'}
+else td.textContent=r[k[0]];tr.appendChild(td)});b.appendChild(tr)})}
+document.getElementById('q').oninput=draw;sel.onchange=draw;document.getElementById('f').onchange=draw;draw();
+})();
+</script></body></html>

@@ -1,0 +1,14 @@
+# resultados e dados de projetos nunca devem ir para o repositório
+atl4s.project
+dns/
+reports/
+history/
+all-*.txt
+*.log
+# chaves e configuração local
+subfinder-provider.yaml
+provider-config.yaml
+amass.yaml
+.env
+*.bak
+*.tar.gz

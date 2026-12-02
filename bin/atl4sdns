@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# =====================================================================
+# ATL4SDNS v1.1 — Atlas DNS Recon (módulo DNS da suíte ATL4S)
+# Ponto de entrada: parsing de argumentos, resolução do projeto e fluxo.
+# =====================================================================
+set -Eeuo pipefail
+shopt -s inherit_errexit 2>/dev/null || true
+
+if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+    echo "ATL4SDNS requer Bash >= 4.4 (atual: $BASH_VERSION)" >&2; exit 2
+fi
+
+# ---- raiz da instalação (sem override por variável de ambiente) --------
+_self=$(readlink -f -- "${BASH_SOURCE[0]}")
+ATL4S_HOME=$(dirname "$(dirname "$_self")")
+unset _self
+export ATL4S_HOME
+
+# ---- carrega módulos (recusa lib gravável por outros) -------------------
+for _m in config helpers project tools dns http compare run export display; do
+    _f="$ATL4S_HOME/lib/$_m.sh"
+    [[ -r $_f ]] || { echo "Módulo ausente: $_f" >&2; exit 2; }
+    if (($(stat -c '%a' "$_f") & 0022)); then echo "Módulo gravável por outros, recusado: $_f" >&2; exit 2; fi
+    # shellcheck source=/dev/null
+    source "$_f"
+done
+unset _m _f
+
+# ---- estado global ------------------------------------------------------
+STRICT=0 PRESERVE=0 DRY_RUN=0 ASSUME_YES=0 FORCE=0 SELF_ONLY=0 DEPS_ONLY=0
+ONLY=() EXPORT_FORMATS=() CLI_DOMAINS=() TARGETS=() TARGETS_SRC=""
+JOB_PIDS=() ORIG_ARGS=("$@") EXEC_ID="" EXEC_TMP="" EXEC_STARTED_ISO="" EXEC_STATUS=""
+EXEC_DURATION=0 START_TS=$(date +%s) REPORT_DIR="" PERFIL="" SHUF_OK=1 DEGRADED_TOOLS=0
+USE_COLOR=true NO_ANIM=0 MODE=scan SUBCMD="" EXCLUDE_RX=""
+POS=() PROFILE_GIVEN=0
+USER_DIR="" 
+
+# ---- traps --------------------------------------------------------------
+on_error() {
+    local rc=$1 line=$2 cmd=$3
+    [[ $rc -eq 130 ]] && return 0
+    if [[ -n ${LOG_FILE:-} ]]; then log_info "ERRO interno rc=$rc linha=$line cmd=$cmd" 2>/dev/null || true; fi
+    printf '%s[ERRO]%s falha inesperada (código %s, bin/atl4sdns:%s). Veja o log: %s\n' "${C_RED:-}" "${C_RESET:-}" "$rc" "$line" "${LOG_FILE:-n/d}" >&2
+}
+on_exit() { restore_terminal 2>/dev/null || true; cleanup_tmp 2>/dev/null || true; }
+trap 'on_error $? $LINENO "$BASH_COMMAND"' ERR
+trap on_exit EXIT
+trap 'on_signal INT' INT
+trap 'on_signal TERM' TERM
+
+need_val() { [[ $# -ge 2 && -n ${2:-} ]] || die "Opção $1 requer um valor" 2; }
+
+# ---- parsing ------------------------------------------------------------
+while (($#)); do
+    case $1 in
+        -h | --help) MODE=help ;;
+        --version) MODE=version ;;
+        --check) MODE=check ;;
+        --install-deps) MODE=install ;;
+        --update) MODE=update ;;
+        --update-resolvers) MODE=resolvers ;;
+        --show-config) MODE=showconfig ;;
+        -v | --verbose) VERBOSE=1; QUIET=0 ;;
+        -q | --quiet) QUIET=1; VERBOSE=0 ;;
+        --no-color) USE_COLOR=false ;;
+        --no-animation) NO_ANIM=1 ;;
+        --strict) STRICT=1 ;;
+        --preserve) PRESERVE=1 ;;
+        --legacy) CLI_LEGACY=1 ;;
+        --json) EXPORT_FORMATS+=(json) ;;
+        --csv) EXPORT_FORMATS+=(csv) ;;
+        --html) EXPORT_FORMATS+=(html) ;;
+        --dry-run) DRY_RUN=1 ;;
+        --yes | -y) ASSUME_YES=1 ;;
+        --force) FORCE=1 ;;
+        --deps-only) DEPS_ONLY=1 ;;
+        --self-only) SELF_ONLY=1 ;;
+        --sequential) CLI_OVR[PARALLEL]=false; CLI_OVR[JOBS]=1 ;;
+        --only) need_val "$@"; IFS=, read -ra _o <<<"$2"; ONLY+=("${_o[@]}"); shift ;;
+        --project) need_val "$@"; CLI_PROJECT=$2; shift ;;
+        --workspace) need_val "$@"; CLI_WORKSPACE=$2; shift ;;
+        -d | --domain) need_val "$@"; CLI_DOMAINS+=("${2,,}"); shift ;;
+        -t | --targets) need_val "$@"; CLI_OVR[TARGET_FILE]=$2; shift ;;
+        --seeds) need_val "$@"; CLI_OVR[SEEDS_FILE]=$2; shift ;;
+        --resolvers) need_val "$@"; CLI_OVR[RESOLVERS_FILE]=$2; shift ;;
+        --timeout) need_val "$@"; is_uint "$2" || die "--timeout requer inteiro (segundos)" 2; CLI_OVR[TOOL_TIMEOUT]=$2; shift ;;
+        --jobs) need_val "$@"; is_uint "$2" || die "--jobs requer inteiro" 2; CLI_OVR[JOBS]=$2; shift ;;
+        --subfinder | --assetfinder | --amass | --dnsgen | --alterx | --shuffledns | --dnsx | --httpx)
+            need_val "$@"; _k=${1#--}; CLI_OVR[${_k^^}_PARAMS]=$2; shift ;;
+        --) shift; POS+=("$@"); break ;;
+        -*) die "Opção desconhecida: $1 (use --help)" 2 ;;
+        *) POS+=("$1") ;;
+    esac
+    shift
+done
+
+# ---- posicionais: subcomando | perfil | nome do projeto ------------------
+_i=0
+if ((${#POS[@]})) && is_subcommand "${POS[0]}"; then SUBCMD=${POS[0]}; MODE=sub; _i=1; fi
+SUBARGS=() NAME=""
+for ((; _i < ${#POS[@]}; _i++)); do
+    _p=${POS[_i]}
+    if [[ -z $SUBCMD ]] && is_profile "$_p"; then PERFIL=$_p; PROFILE_GIVEN=1
+    elif [[ -z $SUBCMD ]] && [[ -z $NAME ]]; then NAME=$_p
+    else SUBARGS+=("$_p"); fi
+done
+if [[ $SUBCMD == history || $SUBCMD == export ]] && ((${#SUBARGS[@]})); then NAME=${SUBARGS[0]}; fi
+[[ -n $PERFIL ]] || PERFIL=normal
+
+init_colors
+
+# ---- modos sem projeto ----------------------------------------------------
+load_config                      # 1ª passada: instalação + usuário
+if ((!PROFILE_GIVEN)) && [[ -n $DEFAULT_PROFILE ]]; then PERFIL=$DEFAULT_PROFILE; load_config; fi
+USE_COLOR_CFG=$USE_COLOR; init_colors
+
+case $MODE in
+    help) usage; exit 0 ;;
+    version) setup_path; mk_tmp; cmd_version; exit 0 ;;
+    check) validate_config; setup_path; cmd_check || exit $?; exit 0 ;;
+    install) setup_path; cmd_install_deps || exit $?; exit 0 ;;
+    update) setup_path; cmd_update || exit $?; exit 0 ;;
+    resolvers) mk_tmp; log_init; update_resolvers || exit $?; exit 0 ;;
+    sub) [[ $SUBCMD == init ]] && { mk_tmp; cmd_init "${SUBARGS[0]:-}"; exit 0; } ;;
+esac
+
+# ---- projeto ---------------------------------------------------------------
+if [[ $MODE == showconfig ]] && [[ -z $NAME && -z $CLI_PROJECT ]] && ! find_marker_up "$PWD" >/dev/null; then
+    validate_config; setup_path; print_config; exit 0
+fi
+if [[ $SUBCMD == verify ]]; then
+    mk_tmp
+    # verify trabalha sobre um caminho de run; o projeto só é usado para assert/canon
+    PROJECT_ROOT=${PROJECT_ROOT:-$PWD}
+    cmd_verify "${SUBARGS[0]:-}" || exit $?; exit 0
+fi
+resolve_project "$NAME"
+load_config                      # 2ª passada: inclui o projeto
+if ((!PROFILE_GIVEN)) && [[ -n $DEFAULT_PROFILE && $PERFIL != "$DEFAULT_PROFILE" ]]; then PERFIL=$DEFAULT_PROFILE; load_config; fi
+init_colors
+validate_config
+setup_path
+
+if [[ -z ${CLI_OVR[RESOLVERS_FILE]:-} && -s $PROJECT_ROOT/config/resolvers.txt ]]; then RESOLVERS_FILE=$PROJECT_ROOT/config/resolvers.txt; fi
+EXCLUDE_FILE=$PROJECT_ROOT/inputs/exclude.txt
+
+case $MODE in
+    showconfig) print_config; exit 0 ;;
+    sub)
+        case $SUBCMD in
+            history) cmd_history; exit 0 ;;
+            export) cmd_export; exit 0 ;;
+        esac ;;
+esac
+
+# ---- varredura --------------------------------------------------------------
+((${#EXPORT_FORMATS[@]})) && mapfile -t EXPORT_FORMATS < <(printf '%s\n' "${EXPORT_FORMATS[@]}" | awk '!s[$0]++')
+
+mk_tmp
+EXEC_TMP=$TMP_DIR
+EXEC_ID=$(stamp_id)
+EXEC_STARTED_ISO=$(iso_utc)
+log_init
+log_info "ATL4SDNS $ATL4SDNS_VERSION projeto=$PROJECT_ROOT perfil=$PERFIL cmd=$(fmt_cmd "${ORIG_ARGS[@]}")"
+
+check_runtime_tools
+for _t in "${TOOLS[@]}"; do tool_active "$_t" && probe_version "$_t"; done
+probe_all_caps
+collect_targets
+
+EXCLUDE_RX=$EXEC_TMP/exclude.rx
+build_exclude_regex "$EXCLUDE_FILE" >"$EXCLUDE_RX" 2>/dev/null || : >"$EXCLUDE_RX"
+
+play_animation
+print_header
+
+run_all_targets
+finalize_project
+((${#EXPORT_FORMATS[@]})) && do_export "$EXEC_ID"
+if ((PRESERVE)); then seal_runs; fi
+print_final_summary
+
+case $EXEC_STATUS in
+    complete | partial) exit 0 ;;
+    *) exit 1 ;;
+esac
