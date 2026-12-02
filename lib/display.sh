@@ -174,11 +174,37 @@ play_animation() {
 
 restore_terminal() { if [[ -t 1 ]]; then printf '\033[?25h'; fi; }
 
+# ---------------------------------------------------------------- wordmark (marca ATL4S)
+# Bloco ATL4S + escudo + tag do módulo. Cor do módulo via ATL4S_COLOR (DNS 39).
+print_wordmark() {
+    ((QUIET)) && return 0
+    local c="" r=""
+    [[ -n $C_BOLD ]] && { c=$'\033[38;5;'"${ATL4S_COLOR:-39}"'m'; r=$'\033[0m'; }
+    printf '%b' "$c"
+    cat <<'WM'
+   █████╗ ████████╗██╗      ██╗  ██╗███████╗
+  ██╔══██╗╚══██╔══╝██║      ██║  ██║██╔════╝
+  ███████║   ██║   ██║      ███████║███████╗
+  ██╔══██║   ██║   ██║      ╚════██║╚════██║
+  ██║  ██║   ██║   ███████╗      ██║███████║
+  ╚═╝  ╚═╝   ╚═╝   ╚══════╝      ╚═╝╚══════╝
+
+               SECURITY SUITE
+
+           ◉──────🛡──────◉
+
+             A T L 4 S D N S
+            DNS Recon Framework
+WM
+    printf '%b\n' "$r"
+}
+
 # ---------------------------------------------------------------- header / versão / config
 print_header() {
     local t ver
     ((QUIET)) && return 0
     print_planet
+    print_wordmark
     printf '\n%s%sATL4SDNS v%s%s — Atlas DNS Recon\n\n' "$C_BOLD" "$C_CYAN" "$ATL4SDNS_VERSION" "$C_RESET"
     printf 'Projeto : %s  %s(%s%s)%s\n' "$PROJECT_LABEL" "$C_DIM" "$PROJECT_ROOT" "$([[ $PROJECT_MODE == legacy ]] && echo ', modo legado')" "$C_RESET"
     printf 'Perfil  : %s\n' "$PERFIL"
