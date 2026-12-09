@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7 — wordlist de permutação: termos do setor habitacional/financeiro
+- **`corp-env.txt` ganhou ~28 termos do setor de habitação/financiamento/seguros** (habitacional, portalhabitacional, financiamento, fgts, consorcio, carta-credito, minhacasaminhavida, imoveis, simuladorhabitacional, seguros, previdencia, corretor, etc.) — ajuda a achar subdomínios de negócio como `portalhabitacional.<alvo>`, que o conjunto genérico anterior não cobria.
+- Sem mudança de comportamento além da wordlist.
+
 ## 1.6 — wordlist de permutação em português
 - **`corp-env.txt` (usada pelo AlterX para gerar permutações de subdomínio) ganhou ~65 termos organizacionais em português**: financeiro, jurídico, rh, comercial, vendas, atendimento, clientes, fornecedores, licitações, ouvidoria, investidores/ri, carreiras, trabalheconosco, imprensa, loja/ecommerce, boleto/2via/extrato/fatura, painel, filial/unidades/agências, e siglas de estado (sp, rj, mg, ba, pr, rs...). Ajuda a achar subdomínios como `financeiro.empresa.com.br`, `painel.empresa.com.br` ou `filial-sp.empresa.com.br` em alvos brasileiros, que antes só tinham cobertura em inglês (dev, staging, api...).
 - Sem mudança de comportamento além da wordlist: `--corp-env-wordlist ARQUIVO` continua disponível para substituí-la por completo.
