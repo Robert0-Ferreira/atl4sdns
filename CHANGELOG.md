@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6 — wordlist de permutação em português
+- **`corp-env.txt` (usada pelo AlterX para gerar permutações de subdomínio) ganhou ~65 termos organizacionais em português**: financeiro, jurídico, rh, comercial, vendas, atendimento, clientes, fornecedores, licitações, ouvidoria, investidores/ri, carreiras, trabalheconosco, imprensa, loja/ecommerce, boleto/2via/extrato/fatura, painel, filial/unidades/agências, e siglas de estado (sp, rj, mg, ba, pr, rs...). Ajuda a achar subdomínios como `financeiro.empresa.com.br`, `painel.empresa.com.br` ou `filial-sp.empresa.com.br` em alvos brasileiros, que antes só tinham cobertura em inglês (dev, staging, api...).
+- Sem mudança de comportamento além da wordlist: `--corp-env-wordlist ARQUIVO` continua disponível para substituí-la por completo.
+
 ## 1.5 — hosts sem web, portas alternativas e nomes de certificados
 - **Resolvem DNS mas não respondem web**: lista em `noweb.txt`/`noweb-details.txt` por run e `all-noweb.txt` no projeto (com IPs e CNAMEs), e aparece no resumo final. Antes esses hosts sumiam do relatório.
 - **2ª chance em portas alternativas** (`PROBE_NOWEB_PORTS`, padrão `8080,8443,8000,8008,8888,9000,9443`): só para os hosts sem web em 80/443. O que responder entra em `all-alive.txt` (ex.: `https://host:8443`) e segue para o ATL4SAPP. Vazio desliga.

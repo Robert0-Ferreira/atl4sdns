@@ -3,9 +3,9 @@
 > Módulo DNS da suíte **ATL4S**. Responde: **quais hosts existem? quais resolvem DNS? quais respondem HTTP?**
 > Não executa crawlers nem scanners de vulnerabilidade.
 
-![bash](https://img.shields.io/badge/bash-%E2%89%A5%204.4-blue) ![version](https://img.shields.io/badge/version-1.5-informational)
+![bash](https://img.shields.io/badge/bash-%E2%89%A5%204.4-blue) ![version](https://img.shields.io/badge/version-1.6-informational)
 
-**Novo na v1.5:** lista os hosts que resolvem DNS mas não respondem web (`all-noweb.txt`), tenta portas alternativas e lê os nomes dos certificados TLS (`all-tls-new.txt`). **v1.4:** HTTP e HTTPS são testados separadamente (`PROBE_BOTH_SCHEMES=true`, httpx `-nf`) e os dois endpoints entram em `all-alive.txt`. **v1.3:** projeto compartilhado com o ATL4SAPP e `--then-app`.
+**Novo na v1.6:** a wordlist de permutação de subdomínios (`corp-env.txt`, usada pelo AlterX) ganhou termos organizacionais em português — financeiro, painel, ouvidoria, licitações, trabalheconosco, siglas de estado etc. — para alvos brasileiros. **v1.5:** lista os hosts que resolvem DNS mas não respondem web (`all-noweb.txt`), tenta portas alternativas e lê os nomes dos certificados TLS (`all-tls-new.txt`). **v1.4:** HTTP e HTTPS são testados separadamente (`PROBE_BOTH_SCHEMES=true`, httpx `-nf`) e os dois endpoints entram em `all-alive.txt`. **v1.3:** projeto compartilhado com o ATL4SAPP e `--then-app`.
 
 Orquestra Subfinder, Assetfinder, Amass, DNSGen, AlterX, ShuffleDNS/MassDNS, DNSX e HTTPX com **projetos**, **histórico versionado de execuções**, comparação de "novos ativos" entre runs, **modo forense** e exportação JSON/CSV/HTML.
 
@@ -71,7 +71,7 @@ Tempo total: 14m22s
 | `deep` | + wordlist 20k, coleta TLS |
 
 ## Documentação
-- [Manual do usuário (PDF)](docs/ATL4SDNS_Manual_v1.5.pdf)
+- [Manual do usuário (PDF)](docs/ATL4SDNS_Manual_v1.6.pdf)
 - [Análise crítica da v1.0](docs/ANALISE-CRITICA.md) · [Arquitetura](docs/ARQUITETURA.md)
 - [CHANGELOG](CHANGELOG.md) · [ROADMAP](ROADMAP.md) · [SECURITY](SECURITY.md)
 
