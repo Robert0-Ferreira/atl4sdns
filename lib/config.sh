@@ -18,7 +18,7 @@
 [[ -n "${_ATL4SDNS_CONFIG:-}" ]] && return 0
 _ATL4SDNS_CONFIG=1
 
-readonly ATL4SDNS_VERSION="1.4"
+readonly ATL4SDNS_VERSION="1.5"
 readonly ATL4S_PROJECT_SCHEMA=1
 
 PROFILES=(light normal aggressive deep)
@@ -29,11 +29,11 @@ SUBCOMMANDS=(init history export verify)
 declare -A CONF_TYPE=()
 _reg() { local t=$1 k; shift; for k in "$@"; do CONF_TYPE[$k]=$t; done; }
 _reg path WORKSPACE LEGACY_ALVOS_DIR SECLISTS_DIR LOG_DIR RESOLVERS_FILE WORDLIST_DNS CORP_ENV_WORDLIST TEMPLATES_DIR
-_reg str  RESOLVERS_URL UPDATE_SOURCE DEFAULT_PROFILE SORT_BUFFER BULK_RESOLVE \
+_reg str  PROBE_NOWEB_PORTS RESOLVERS_URL UPDATE_SOURCE DEFAULT_PROFILE SORT_BUFFER BULK_RESOLVE \
           PROJECT_NAME PROJECT_CREATED PROJECT_CREATED_BY
 _reg int  PROJECT_SCHEMA THREADS_HTTPX THREADS_DNSX RATE_DNS RATE_HTTP TOOL_TIMEOUT \
           PERMUTATION_LIMIT PERMUTATION_SEEDS_MAX JOBS BULK_RESOLVE_MIN NICE_LEVEL HEARTBEAT
-_reg bool DNSX_WILDCARD_FILTER CARRY_FORWARD PARALLEL ANIMATION PD_DISABLE_UPDATE_CHECK PROBE_BOTH_SCHEMES
+_reg bool DNSX_WILDCARD_FILTER CARRY_FORWARD PARALLEL ANIMATION PD_DISABLE_UPDATE_CHECK PROBE_BOTH_SCHEMES PROBE_TLS_NAMES
 for _t in "${TOOLS[@]}"; do
     _reg params "${_t^^}_PARAMS"
     _reg int "TIMEOUT_${_t^^}"
@@ -87,6 +87,8 @@ set_defaults() {
     ANIMATION=false
     PROBE_BOTH_SCHEMES=true      # sonda HTTP e HTTPS de cada host (httpx -nf), não só o primeiro que responder
     PD_DISABLE_UPDATE_CHECK=true
+    PROBE_TLS_NAMES=true         # lê os nomes (SAN) dos certificados TLS e lista os que ainda não são subdomínios conhecidos
+    PROBE_NOWEB_PORTS="8080,8443,8000,8008,8888,9000,9443"   # 2ª chance (só p/ hosts que resolvem e não respondem em 80/443); vazio desliga
 
     SUBFINDER_PARAMS="-silent"
     ASSETFINDER_PARAMS=""

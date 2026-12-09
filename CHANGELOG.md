@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5 — hosts sem web, portas alternativas e nomes de certificados
+- **Resolvem DNS mas não respondem web**: lista em `noweb.txt`/`noweb-details.txt` por run e `all-noweb.txt` no projeto (com IPs e CNAMEs), e aparece no resumo final. Antes esses hosts sumiam do relatório.
+- **2ª chance em portas alternativas** (`PROBE_NOWEB_PORTS`, padrão `8080,8443,8000,8008,8888,9000,9443`): só para os hosts sem web em 80/443. O que responder entra em `all-alive.txt` (ex.: `https://host:8443`) e segue para o ATL4SAPP. Vazio desliga.
+- **Nomes de certificados TLS** (`PROBE_TLS_NAMES=true`, httpx `-tls-grab`): SAN/CN do domínio-alvo em `tls-names.txt`; os que ainda não são subdomínios conhecidos em `tls-new.txt` e `all-tls-new.txt`. Use `--seeds all-tls-new.txt` para resolvê-los no próximo run.
+
 ## 1.4 — HTTP e HTTPS testados separadamente
 - O httpx passa a rodar com `-nf` (`PROBE_BOTH_SCHEMES=true`, padrão): cada host é sondado em **HTTP e HTTPS** e os dois endpoints entram em `all-alive.txt`, em vez de só o HTTPS quando ele responde. Evita perder o caso em que HTTP e HTTPS levam a sites diferentes. Desative com `PROBE_BOTH_SCHEMES=false`.
 - Resumo final: "Endpoints web ativos (HTTP/HTTPS)". O ATL4SAPP (1.6) mostra os dois esquemas lado a lado no mapa do site e sinaliza divergências.

@@ -231,6 +231,10 @@ print_final_summary() {
     printf 'Subdomínios encontrados: %s\n\n' "$u_subs"
     printf 'Hosts válidos DNS: %s\n\n' "$u_valid"
     printf 'Endpoints web ativos (HTTP/HTTPS): %s\n\n' "$u_alive"
+    local n_nw n_tls
+    n_nw=$(count_lines "$PROJECT_ROOT/all-noweb.txt" 2>/dev/null || echo 0); n_tls=$(count_lines "$PROJECT_ROOT/all-tls-new.txt" 2>/dev/null || echo 0)
+    ((n_nw > 0)) && printf 'Resolvem DNS mas sem resposta web: %s   (veja all-noweb.txt)\n\n' "$n_nw"
+    ((n_tls > 0)) && printf 'Nomes novos em certificados TLS: %s   (veja all-tls-new.txt; rode com --seeds all-tls-new.txt)\n\n' "$n_tls"
     printf 'Novos ativos desde o último run: %s%s\n\n' "$u_new" "$first"
     printf 'Tempo total: %s\n\n' "$(fmt_duration "$EXEC_DURATION")"
     printf '%s================================================%s\n\n' "$C_BOLD" "$C_RESET"

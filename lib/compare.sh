@@ -43,7 +43,7 @@ snapshot_before() { # em --preserve, guarda a versão anterior de cada arquivo d
 
 consolidate_inventory() {
     local d rd
-    local -a subs=() valid=() alive=() details=()
+    local -a subs=() valid=() alive=() details=() noweb=() tlsnew=()
     if ((PRESERVE)); then snapshot_before; fi
     for d in "$PROJECT_ROOT"/dns/*/latest; do
         [[ -L $d ]] || continue
@@ -53,7 +53,11 @@ consolidate_inventory() {
         [[ -f $rd/valid.txt ]] && valid+=("$rd/valid.txt")
         [[ -f $rd/alive-urls.txt ]] && alive+=("$rd/alive-urls.txt")
         [[ -f $rd/alive.txt ]] && details+=("$rd/alive.txt")
+        [[ -s $rd/noweb-details.txt ]] && noweb+=("$rd/noweb-details.txt")
+        [[ -s $rd/tls-new.txt ]] && tlsnew+=("$rd/tls-new.txt")
     done
+    if ((${#noweb[@]})); then sort_u "${noweb[@]}" | atomic_write "$PROJECT_ROOT/all-noweb.txt"; else : | atomic_write "$PROJECT_ROOT/all-noweb.txt"; fi
+    if ((${#tlsnew[@]})); then sort_u "${tlsnew[@]}" | atomic_write "$PROJECT_ROOT/all-tls-new.txt"; else : | atomic_write "$PROJECT_ROOT/all-tls-new.txt"; fi
     for kind in subs valid alive; do
         local -n _arr="$kind"
         local out="$PROJECT_ROOT/all-$kind.txt"
