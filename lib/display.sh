@@ -230,7 +230,7 @@ print_final_summary() {
     printf '%sPROJETO: %s%s\n\n' "$C_BOLD" "$PROJECT_LABEL" "$C_RESET"
     printf 'Subdomínios encontrados: %s\n\n' "$u_subs"
     printf 'Hosts válidos DNS: %s\n\n' "$u_valid"
-    printf 'Hosts Web ativos: %s\n\n' "$u_alive"
+    printf 'Endpoints web ativos (HTTP/HTTPS): %s\n\n' "$u_alive"
     printf 'Novos ativos desde o último run: %s%s\n\n' "$u_new" "$first"
     printf 'Tempo total: %s\n\n' "$(fmt_duration "$EXEC_DURATION")"
     printf '%s================================================%s\n\n' "$C_BOLD" "$C_RESET"

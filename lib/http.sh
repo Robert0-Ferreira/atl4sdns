@@ -25,6 +25,7 @@ stage_http() {
     if ((RATE_HTTP > 0)); then add_flag a httpx -rl "$RATE_HTTP"; fi
     if is_true "$PD_DISABLE_UPDATE_CHECK"; then add_flag a httpx -duc; fi
     add_flag a httpx -nc
+    if is_true "$PROBE_BOTH_SCHEMES"; then add_flag a httpx -nf; fi   # HTTP e HTTPS listados separadamente (sem fallback)
     add_flag a httpx -json
     exec_tool httpx "$ALIVE_JSON" "${TOOL_BIN[httpx]}" "${a[@]}" "${ARGS_httpx[@]}"
     finish_stage httpx "$ALIVE_JSON" no

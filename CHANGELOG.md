@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4 — HTTP e HTTPS testados separadamente
+- O httpx passa a rodar com `-nf` (`PROBE_BOTH_SCHEMES=true`, padrão): cada host é sondado em **HTTP e HTTPS** e os dois endpoints entram em `all-alive.txt`, em vez de só o HTTPS quando ele responde. Evita perder o caso em que HTTP e HTTPS levam a sites diferentes. Desative com `PROBE_BOTH_SCHEMES=false`.
+- Resumo final: "Endpoints web ativos (HTTP/HTTPS)". O ATL4SAPP (1.6) mostra os dois esquemas lado a lado no mapa do site e sinaliza divergências.
+
 ## 1.3 — projeto compartilhado com o ATL4SAPP e banner da suíte
 - **Mesmo projeto, em sequência**: `atl4sdns` e `atl4sapp` usam a mesma pasta de projeto (`atl4s.project`, `inputs/`, `config/`, `history/`, `reports/`). O ATL4SDNS grava `all-alive.txt` na raiz e o ATL4SAPP lê esse arquivo sem configuração; `inputs/exclude.txt` vale para os dois.
 - **`--then-app`**: ao terminar a varredura DNS/HTTP, roda o ATL4SAPP no mesmo projeto com o mesmo perfil (`atl4sdns --then-app`). Sem `--then-app`, o resumo final mostra o comando do próximo passo.
