@@ -101,6 +101,8 @@ resolve_project() {
         local nm sch
         nm=$(meta_get "$PROJECT_ROOT/atl4s.project" PROJECT_NAME)
         sch=$(meta_get "$PROJECT_ROOT/atl4s.project" PROJECT_SCHEMA)
+        [[ -n $nm ]]  || nm=$(meta_get "$PROJECT_ROOT/atl4s.project" name)        # marcador antigo do ATL4SAPP
+        [[ -n $sch ]] || sch=$(meta_get "$PROJECT_ROOT/atl4s.project" schema)
         [[ -n $nm ]] && PROJECT_LABEL=$nm
         if [[ -n $sch ]] && ((sch > ATL4S_PROJECT_SCHEMA)); then
             die "Projeto criado por versão mais nova do ATL4S (schema $sch > $ATL4S_PROJECT_SCHEMA). Atualize: atl4sdns --update"
@@ -196,7 +198,7 @@ EOF
     printf '  %s/\n' "$dir"
     printf '  ├── atl4s.project\n  ├── config/     configuração do projeto\n  ├── inputs/     targets.txt  exclude.txt  seeds.txt\n'
     printf '  ├── dns/        resultados versionados (runs/ + latest)\n  ├── apps/       reservado ao ATL4SAPP\n  ├── reports/    exportações\n  └── history/    histórico e auditoria\n\n'
-    printf 'Próximos passos:\n  1. edite %s/inputs/targets.txt\n  2. cd %s && atl4sdns            # detecção automática do projeto\n     ou: atl4sdns --project %s deep\n\n' "$dir" "$dir" "$dir"
+    printf 'Próximos passos:\n  1. edite %s/inputs/targets.txt\n  2. cd %s && atl4sdns            # detecção automática do projeto\n     ou: atl4sdns --project %s deep\n  3. depois, no MESMO projeto: atl4sapp --project %s   (ou rode ambos: atl4sdns --then-app)\n\n' "$dir" "$dir" "$dir" "$dir"
     ((created)) || true
 }
 
@@ -210,6 +212,10 @@ collect_targets() {
 
     if ((${#CLI_DOMAINS[@]})); then
         raw=("${CLI_DOMAINS[@]}") src="linha de comando (-d)"
+        if [[ $PROJECT_MODE != legacy && ! -f $PROJECT_ROOT/inputs/targets.txt ]]; then   # projeto criado por outro módulo (ex.: ATL4SAPP)
+            mkdir -p "$PROJECT_ROOT/inputs" && { printf '# Domínios-raiz do escopo, um por linha.\n'; printf '%s\n' "${CLI_DOMAINS[@]}"; } >"$PROJECT_ROOT/inputs/targets.txt" \
+                && info "inputs/targets.txt criado com os domínios informados em -d"
+        fi
     else
         if [[ -n ${CLI_OVR[TARGET_FILE]:-} ]]; then f=${CLI_OVR[TARGET_FILE]}
         elif [[ -f $PROJECT_ROOT/inputs/targets.txt ]]; then f=$PROJECT_ROOT/inputs/targets.txt
@@ -218,7 +224,7 @@ collect_targets() {
         fi
         if [[ ! -f $f ]]; then
             err "Arquivo de alvos não encontrado: $f"
-            printf '       Crie-o (um domínio por linha) ou use: atl4sdns ... -d dominio.com\n' >&2
+            printf '       Crie-o (um domínio por linha) ou use: atl4sdns --project %s -d dominio.com  (funciona também em projeto criado pelo ATL4SAPP)\n' "$PROJECT_ROOT" >&2
             exit 1
         fi
         mapfile -t raw <"$f"

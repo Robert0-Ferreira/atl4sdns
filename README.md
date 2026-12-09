@@ -18,6 +18,18 @@ Orquestra Subfinder, Assetfinder, Amass, DNSGen, AlterX, ShuffleDNS/MassDNS, DNS
 - **Resiliente**: falha de uma ferramenta opcional vira run `partial`, não aborta.
 - `--check`, `--install-deps` (user-space), `--update`; detecção de conflito do `httpx` do Python.
 
+## Usar junto com o ATL4SAPP (mesmo projeto)
+Os dois módulos compartilham a pasta do projeto e rodam em sequência:
+```bash
+atl4sdns init acme -d acme.com --workspace ~/hacking/alvos     # (ou: atl4sapp init acme ...)
+cd ~/hacking/alvos/acme
+atl4sdns normal                    # hosts, DNS e HTTP  -> all-alive.txt
+atl4sapp --profile normal          # URLs, JS, APIs e mapa do site (lê all-alive.txt)
+# ou tudo de uma vez:
+atl4sdns normal --then-app
+```
+`inputs/exclude.txt` (hosts fora de escopo) é respeitado pelos dois. Um projeto criado pelo ATL4SAPP também funciona: `atl4sdns --project DIR -d acme.com`.
+
 ## Instalação
 ```bash
 sudo apt install -y git curl jq make gcc python3 python3-venv pipx golang-go seclists

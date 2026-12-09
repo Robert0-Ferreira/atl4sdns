@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
 # ATL4SDNS — lib/display.sh
-# Ajuda, planeta (templates com fallback), animação, header, configuração
+# Ajuda, banner da suíte, header, configuração
 # efetiva e resumos.
 # =====================================================================
 
@@ -47,6 +47,11 @@ ${C_BOLD}Saída:${C_RESET}
     -v, --verbose             comandos, parâmetros, tempos e estatísticas intermediárias
     -q, --quiet               apenas progresso e resumo final
         --no-color  --no-animation
+        --animation           revela o banner linha a linha (padrão: banner estático)
+
+${C_BOLD}Suíte ATL4S (mesmo projeto, em sequência):${C_RESET}
+        --then-app            ao terminar, roda o ATL4SAPP no mesmo projeto (perfil igual) usando all-alive.txt
+    Manual: atl4sdns --project DIR PERFIL  &&  atl4sapp --project DIR --profile PERFIL
 
 ${C_BOLD}Ajuste fino (substitui os parâmetros do perfil):${C_RESET}
     --subfinder|--assetfinder|--amass|--dnsgen|--alterx|--shuffledns|--dnsx|--httpx "PARAMS"
@@ -70,7 +75,6 @@ ${C_DIM}Use somente em alvos que você tem autorização para testar.${C_RESET}
 USAGE
 }
 
-# ---------------------------------------------------------------- templates (planeta)
 # find_template ARQUIVO — ATL4S_TEMPLATES, TEMPLATES_DIR, ~/.atl4s/templates,
 # ~/.atl4sdns/templates, templates/ da instalação (compartilhável com ATL4SAPP)
 find_template() {
@@ -81,107 +85,22 @@ find_template() {
     return 1
 }
 
-strip_ansi() { sed -E $'s/\033\\[[0-9;]*[A-Za-z]//g'; }
+# ---------------------------------------------------------------- banner da suíte
+# Mesmo formato do ATL4SAPP/ATL4SVULN: orbe + wordmark ATL4S + escudo + tag do módulo.
+# Impresso em sequência (sem limpar a tela, sem fixar no topo). Cor via ATL4S_COLOR (DNS = 39).
+# Sem animação por padrão; --animation revela o banner linha a linha.
+_atl4sdns_banner_lines() {
+cat <<'ART'
+                 .-"""""-.
+               .'    :    '.
+              /   .--+--.   \
+             |   /   :   \   |
+             |--+----O----+--|
+             |   \   :   /   |
+              \   '--+--'   /
+               '.    :    .'
+                 '-.....-'
 
-# paint_planet — arte com escapes ANSI própria é respeitada; arte simples ganha cor
-paint_planet() {
-    local data
-    data=$(cat)
-    if [[ -z $C_GREEN ]]; then strip_ansi <<<"$data"; return 0; fi
-    if [[ $data == *$'\033'* ]]; then printf '%s\n' "$data"; return 0; fi
-    sed -E "s/[#%+]/${C_GREEN}&${C_RESET}/g; s/[.,]/${C_BLUE}&${C_RESET}/g; s/o/${C_CYAN}&${C_RESET}/g" <<<"$data"
-}
-
-# globo gerado (fallback quando não há templates): globe_frame INDICE RAIO
-globe_frame() {
-    awk -v i="$1" -v R="${2:-7}" '
-    function land(lon, lat) {
-        return (sin(2*lon + 1.0) * cos(2*lat) + 0.55 * sin(3*lon - 0.5) * sin(2*lat + 0.8) + 0.25 * cos(lon + lat)) > 0.52
-    }
-    BEGIN {
-        rot = i * 0.27
-        for (row = -R; row <= R; row++) {
-            y = row / R; line = "   "
-            for (col = -2*R; col <= 2*R; col++) {
-                x = col / (2*R); r2 = x*x + y*y
-                if (r2 > 1.0)  { line = line " "; continue }
-                if (r2 > 0.90) { line = line "o"; continue }
-                z = sqrt(1 - r2); lat = atan2(y, sqrt(1 - y*y)); lon = atan2(x, z) + rot
-                if (land(lon, lat)) line = line (z > 0.70 ? "#" : (z > 0.40 ? "%" : "+"))
-                else                line = line (z > 0.55 ? "." : ",")
-            }
-            print line
-        }
-    }'
-}
-
-# load_frames — preenche FRAMES[] (templates/planet-frames.txt ou gerado)
-# Formato: quadros separados por uma linha contendo apenas %%FRAME%% (ou form-feed).
-load_frames() {
-    local f cur="" line i
-    FRAMES=()
-    if f=$(find_template planet-frames.txt) && [[ -s $f ]]; then
-        while IFS= read -r line || [[ -n $line ]]; do
-            if [[ $line == "%%FRAME%%" || $line == $'\f' ]]; then FRAMES+=("$cur"); cur=""
-            else cur+="${cur:+$'\n'}$line"; fi
-        done <"$f"
-        [[ -n $cur ]] && FRAMES+=("$cur")
-        if ((${#FRAMES[@]} >= 2)); then return 0; fi
-    fi
-    FRAMES=()
-    for ((i = 0; i < 24; i++)); do FRAMES+=("$(globe_frame "$i" 7)"); done
-}
-
-# planeta estático: planet.txt, senão último quadro (templates), senão gerado
-planet_static() {
-    local f
-    if f=$(find_template planet.txt) && [[ -s $f ]]; then cat "$f"; return 0; fi
-    if ((${#FRAMES[@]})); then printf '%s\n' "${FRAMES[0]}"; return 0; fi
-    globe_frame 3 7
-}
-
-print_planet() {
-    ((QUIET)) && return 0
-    [[ -t 1 ]] || return 0
-    planet_static | paint_planet
-}
-
-play_animation() {
-    local i n h w cols reps=1 total frame
-    is_true "${ANIMATION:-true}" || return 0
-    [[ ${NO_ANIM:-0} == 1 ]] && return 0
-    [[ -t 1 ]] || return 0
-    ((QUIET)) && return 0
-    load_frames
-    n=${#FRAMES[@]}
-    h=$(printf '%s\n' "${FRAMES[0]}" | grep -c '')
-    w=$(printf '%s\n' "${FRAMES[0]}" | awk '{ if (length($0) > m) m = length($0) } END { print m + 0 }')
-    cols=$(tput cols 2>/dev/null || echo 80)
-    if ((w + 2 > cols || h + 3 > $(tput lines 2>/dev/null || echo 24))); then return 0; fi
-    ((n < 16)) && reps=2
-    total=$((n * reps))
-
-    printf '\033[?25l'
-    for ((i = 0; i < total; i++)); do
-        frame=${FRAMES[$((i % n))]}
-        printf '%s\n' "$frame" | paint_planet
-        printf '   %sATL4SDNS%s · Atlas DNS Recon\n' "$C_BOLD" "$C_RESET"
-        sleep "$(awk -v t="$total" 'BEGIN { printf "%.3f", 2.0 / t }')"
-        if ((i < total - 1)); then printf '\033[%dA' $((h + 1)); fi
-    done
-    printf '\033[%dA\033[J\033[?25h' $((h + 1))
-}
-
-restore_terminal() { if [[ -t 1 ]]; then printf '\033[?25h'; fi; }
-
-# ---------------------------------------------------------------- wordmark (marca ATL4S)
-# Bloco ATL4S + escudo + tag do módulo. Cor do módulo via ATL4S_COLOR (DNS 39).
-print_wordmark() {
-    ((QUIET)) && return 0
-    local c="" r=""
-    [[ -n $C_BOLD ]] && { c=$'\033[38;5;'"${ATL4S_COLOR:-39}"'m'; r=$'\033[0m'; }
-    printf '%b' "$c"
-    cat <<'WM'
    █████╗ ████████╗██╗      ██╗  ██╗███████╗
   ██╔══██╗╚══██╔══╝██║      ██║  ██║██╔════╝
   ███████║   ██║   ██║      ███████║███████╗
@@ -195,17 +114,29 @@ print_wordmark() {
 
              A T L 4 S D N S
             DNS Recon Framework
-WM
-    printf '%b\n' "$r"
+ART
 }
+
+strip_ansi() { sed -E $'s/\033\\[[0-9;]*[A-Za-z]//g'; }
+
+print_banner() {
+    ((QUIET)) && return 0
+    local c="" r="" line pace=0
+    [[ -n $C_BOLD ]] && { c=$'\033[38;5;'"${ATL4S_COLOR:-39}"'m'; r=$'\033[0m'; }
+    [[ ${ANIM_ON:-0} == 1 ]] && [[ -t 1 ]] && pace=1
+    printf '%b' "$c"
+    while IFS= read -r line; do printf '%s\n' "$line"; ((pace)) && sleep 0.04; done < <(_atl4sdns_banner_lines)
+    printf '%b' "$r"
+    printf '%s  Atlas Security Suite · ATL4SDNS%s  %sv%s%s\n\n' "$C_DIM" "$C_RESET" "$C_DIM" "$ATL4SDNS_VERSION" "$C_RESET"
+}
+
+restore_terminal() { if [[ -t 1 ]]; then printf '\033[?25h'; fi; }
 
 # ---------------------------------------------------------------- header / versão / config
 print_header() {
     local t ver
     ((QUIET)) && return 0
-    print_planet
-    print_wordmark
-    printf '\n%s%sATL4SDNS v%s%s — Atlas DNS Recon\n\n' "$C_BOLD" "$C_CYAN" "$ATL4SDNS_VERSION" "$C_RESET"
+    print_banner
     printf 'Projeto : %s  %s(%s%s)%s\n' "$PROJECT_LABEL" "$C_DIM" "$PROJECT_ROOT" "$([[ $PROJECT_MODE == legacy ]] && echo ', modo legado')" "$C_RESET"
     printf 'Perfil  : %s\n' "$PERFIL"
     printf 'Alvos   : %s (%s)\n' "${#TARGETS[@]}" "$TARGETS_SRC"
@@ -319,7 +250,12 @@ print_final_summary() {
     printf 'Inventário : %s/all-{subs,valid,alive}.txt\n' "$PROJECT_ROOT"
     printf 'Histórico  : %s/history/assets-history.json   (atl4sdns history)\n' "$PROJECT_ROOT"
     [[ -n ${REPORT_DIR:-} ]] && printf 'Relatórios : %s\n' "$REPORT_DIR"
-    printf 'Log        : %s\n\n' "$LOG_FILE"
+    printf 'Log        : %s\n' "$LOG_FILE"
+    if ((THEN_APP == 0)) && command -v atl4sapp >/dev/null 2>&1; then
+        printf '\n%sPróximo passo (mesmo projeto):%s atl4sapp --project %s --profile %s\n' "$C_BOLD" "$C_RESET" "$PROJECT_ROOT" "$PERFIL"
+        printf '                             ou rode tudo de uma vez com:  atl4sdns --then-app\n'
+    fi
+    printf '\n'
 }
 
 count_lines_uniq() {

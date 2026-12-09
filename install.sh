@@ -36,7 +36,7 @@ fi
 
 # Sanidade do pacote de origem
 for f in bin/atl4sdns lib/config.sh lib/helpers.sh lib/project.sh lib/tools.sh lib/dns.sh lib/http.sh lib/compare.sh \
-    lib/run.sh lib/export.sh lib/display.sh templates/planet.txt templates/planet-frames.txt templates/report.html \
+    lib/run.sh lib/export.sh lib/display.sh templates/report.html \
     config/atl4sdns.conf config/light.conf config/normal.conf config/aggressive.conf config/deep.conf \
     wordlists/corp-env.txt; do
     [[ -f $SRC_DIR/$f ]] || die "Arquivo ausente no pacote: $f"

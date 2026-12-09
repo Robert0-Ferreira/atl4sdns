@@ -31,7 +31,7 @@ STRICT=0 PRESERVE=0 DRY_RUN=0 ASSUME_YES=0 FORCE=0 SELF_ONLY=0 DEPS_ONLY=0
 ONLY=() EXPORT_FORMATS=() CLI_DOMAINS=() TARGETS=() TARGETS_SRC=""
 JOB_PIDS=() ORIG_ARGS=("$@") EXEC_ID="" EXEC_TMP="" EXEC_STARTED_ISO="" EXEC_STATUS=""
 EXEC_DURATION=0 START_TS=$(date +%s) REPORT_DIR="" PERFIL="" SHUF_OK=1 DEGRADED_TOOLS=0
-USE_COLOR=true NO_ANIM=0 MODE=scan SUBCMD="" EXCLUDE_RX=""
+USE_COLOR=true NO_ANIM=0 ANIM_ON=0 THEN_APP=0 MODE=scan SUBCMD="" EXCLUDE_RX=""
 POS=() PROFILE_GIVEN=0
 USER_DIR="" 
 
@@ -63,7 +63,9 @@ while (($#)); do
         -v | --verbose) VERBOSE=1; QUIET=0 ;;
         -q | --quiet) QUIET=1; VERBOSE=0 ;;
         --no-color) USE_COLOR=false ;;
-        --no-animation) NO_ANIM=1 ;;
+        --no-animation) NO_ANIM=1; ANIM_ON=0 ;;
+        --animation) ANIM_ON=1 ;;
+        --then-app) THEN_APP=1 ;;
         --strict) STRICT=1 ;;
         --preserve) PRESERVE=1 ;;
         --legacy) CLI_LEGACY=1 ;;
@@ -171,7 +173,6 @@ collect_targets
 EXCLUDE_RX=$EXEC_TMP/exclude.rx
 build_exclude_regex "$EXCLUDE_FILE" >"$EXCLUDE_RX" 2>/dev/null || : >"$EXCLUDE_RX"
 
-play_animation
 print_header
 
 run_all_targets
@@ -181,6 +182,17 @@ if ((PRESERVE)); then seal_runs; fi
 print_final_summary
 
 case $EXEC_STATUS in
-    complete | partial) exit 0 ;;
+    complete | partial) ;;
     *) exit 1 ;;
 esac
+
+# ---- encadeia o ATL4SAPP no mesmo projeto (--then-app) ----------------------
+if ((THEN_APP)); then
+    command -v atl4sapp >/dev/null 2>&1 || die "--then-app: atl4sapp não está instalado (veja https://github.com/Robert0-Ferreira/atl4sapp)"
+    [[ -s $PROJECT_ROOT/all-alive.txt ]] || die "--then-app: nenhum host web ativo em $PROJECT_ROOT/all-alive.txt — nada para o ATL4SAPP analisar"
+    info "Encadeando ATL4SAPP no projeto $PROJECT_ROOT (perfil: $PERFIL, hosts: $(count_lines "$PROJECT_ROOT/all-alive.txt"))"
+    _app_args=(--project "$PROJECT_ROOT" --profile "$PERFIL")
+    ((QUIET)) && _app_args+=(--quiet)
+    exec atl4sapp "${_app_args[@]}"
+fi
+exit 0

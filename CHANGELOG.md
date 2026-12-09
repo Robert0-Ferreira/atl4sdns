@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3 — projeto compartilhado com o ATL4SAPP e banner da suíte
+- **Mesmo projeto, em sequência**: `atl4sdns` e `atl4sapp` usam a mesma pasta de projeto (`atl4s.project`, `inputs/`, `config/`, `history/`, `reports/`). O ATL4SDNS grava `all-alive.txt` na raiz e o ATL4SAPP lê esse arquivo sem configuração; `inputs/exclude.txt` vale para os dois.
+- **`--then-app`**: ao terminar a varredura DNS/HTTP, roda o ATL4SAPP no mesmo projeto com o mesmo perfil (`atl4sdns --then-app`). Sem `--then-app`, o resumo final mostra o comando do próximo passo.
+- Funciona em projeto criado pelo ATL4SAPP (`atl4sapp init`): o marcador `atl4s.project` antigo (`schema=`, `name=`…) é aceito sem avisos, e `inputs/targets.txt` é criado automaticamente a partir de `-d`.
+- **Banner no formato da suíte** (igual ao ATL4SAPP/ATL4SVULN): orbe + logo ATL4S + escudo + tag do módulo, cor `ATL4S_COLOR` (DNS = 39), impresso em sequência. **Sem animação por padrão** (`ANIMATION=false`); `--animation` revela o banner linha a linha. Removidos `planet.txt`/`planet-frames.txt`.
+
 ## 1.2 — identidade visual da suíte
 **Novo**
 - Banner atualizado: abaixo do planeta animado, bloco **ATL4S** (ANSI Shadow) + `SECURITY SUITE` + linha de escudo `◉──────🛡──────◉` + tag do módulo (**A T L 4 S D N S · DNS Recon Framework**).

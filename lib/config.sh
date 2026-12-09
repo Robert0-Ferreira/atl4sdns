@@ -18,7 +18,7 @@
 [[ -n "${_ATL4SDNS_CONFIG:-}" ]] && return 0
 _ATL4SDNS_CONFIG=1
 
-readonly ATL4SDNS_VERSION="1.2"
+readonly ATL4SDNS_VERSION="1.3"
 readonly ATL4S_PROJECT_SCHEMA=1
 
 PROFILES=(light normal aggressive deep)
@@ -84,7 +84,7 @@ set_defaults() {
     DNSX_WILDCARD_FILTER=true
     CARRY_FORWARD=true
     PARALLEL=true
-    ANIMATION=true
+    ANIMATION=false
     PD_DISABLE_UPDATE_CHECK=true
 
     SUBFINDER_PARAMS="-silent"
@@ -134,6 +134,8 @@ parse_conf_file() {
         line=${line#"${line%%[![:space:]]*}"}
         if [[ -z $line || $line == \#* ]]; then continue; fi
 
+        # marcador criado por versões antigas do ATL4SAPP (schema= name= created= tool=): equivalente, sem aviso
+        if [[ $scope == marker && $line =~ ^(schema|name|created|tool)= ]]; then continue; fi
         if [[ ! $line =~ $re_kv ]]; then
             warn "$file:$lineno: linha ignorada (use CHAVE=valor)"
             continue

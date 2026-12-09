@@ -12,9 +12,9 @@ atl4sdns/
 ├── lib/compare.sh        diffs, inventário, histórico, first-seen, manifesto, verify
 ├── lib/run.sh            orquestração por alvo (paralela), finalização, sinais
 ├── lib/export.sh         assets.json / .csv / .html
-├── lib/display.sh        ajuda, planeta, animação, header, resumos
+├── lib/display.sh        ajuda, banner da suíte, header, resumos
 ├── config/               atl4sdns.conf + light|normal|aggressive|deep.conf
-├── templates/            planet.txt, planet-frames.txt, report.html
+├── templates/            report.html
 └── wordlists/corp-env.txt
 ```
 
